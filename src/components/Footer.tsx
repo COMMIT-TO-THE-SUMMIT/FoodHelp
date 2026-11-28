@@ -4,7 +4,7 @@ import { Facebook, Instagram, Twitter } from "lucide-react";
 
 export default function Footer() {
   return (
-    <footer className="bg-[#081225d1] text-white pt-8">
+    <footer className="no-print print:hidden bg-[#081225d1] text-white pt-8">
       <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8">
         <div className="flex items-center gap-6">
           <img src="/assets/logo.png" alt="FoodHelp Logo" className="w-24 h-auto" />
@@ -50,6 +50,14 @@ export default function Footer() {
                   className="hover:text-[#ccff33] transition duration-500"
                 >
                   Live Food Map
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/impact"
+                  className="hover:text-[#ccff33] transition duration-500"
+                >
+                  Impact & CSR Report
                 </Link>
               </li>
             </ul>

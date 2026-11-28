@@ -9,6 +9,7 @@ interface CountUpProps {
   direction?: "up" | "down";
   delay?: number;
   duration?: number;
+  decimals?: number;
   className?: string;
   startWhen?: boolean;
   separator?: string;
@@ -20,6 +21,7 @@ export default function CountUp({
   direction = "up",
   delay = 0,
   duration = 2,
+  decimals = 0,
   className = "",
   startWhen = true,
   separator = "",
@@ -39,13 +41,16 @@ export default function CountUp({
 
   const formatValue = useCallback(
     (latest: number) => {
+      const factor = Math.pow(10, decimals);
+      const rounded = Math.round(latest * factor) / factor;
       const formatted = Intl.NumberFormat("en-US", {
         useGrouping: !!separator,
-        maximumFractionDigits: 0,
-      }).format(Math.round(latest));
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+      }).format(rounded);
       return separator ? formatted.replace(/,/g, separator) : formatted;
     },
-    [separator]
+    [separator, decimals]
   );
 
   useEffect(() => {

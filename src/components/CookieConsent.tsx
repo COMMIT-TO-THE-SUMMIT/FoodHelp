@@ -21,7 +21,7 @@ export default function CookieConsent() {
 
   return (
     <div
-      className="fixed bottom-4 right-4 z-40 max-w-sm bg-white text-gray-600 p-4 rounded-xl border border-gray-200 shadow-2xl text-sm"
+      className="no-print print:hidden fixed bottom-4 right-4 z-40 max-w-sm bg-white text-gray-600 p-4 rounded-xl border border-gray-200 shadow-2xl text-sm"
       role="dialog"
       aria-label="Demo Mode Notice"
     >

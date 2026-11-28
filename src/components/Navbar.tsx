@@ -36,7 +36,10 @@ export default function Navbar() {
 
   const handleRoleSwitch = (nextRole: "restaurant" | "ngo") => {
     switchRole(nextRole);
-    if (nextRole === "restaurant" && (pathname === "/ngodashboard" || pathname === "/mapview")) {
+    if (
+      nextRole === "restaurant" &&
+      (pathname === "/ngodashboard" || pathname === "/mapview")
+    ) {
       router.push("/restaurantdashboard");
     } else if (nextRole === "ngo" && pathname === "/restaurantdashboard") {
       router.push("/ngodashboard");
@@ -45,7 +48,7 @@ export default function Navbar() {
 
   return (
     <header
-      className={`fixed top-0 left-0 z-40 w-full flex items-center justify-between px-4 sm:px-6 lg:px-12 py-2.5 text-white ${
+      className={`no-print print:hidden fixed top-0 left-0 z-40 w-full flex items-center justify-between px-4 sm:px-6 lg:px-12 py-2.5 text-white ${
         isHome ? "bg-blue-950/55" : "bg-blue-950/95"
       } backdrop-blur-md transition-all duration-300`}
     >
@@ -106,6 +109,15 @@ export default function Navbar() {
           }`}
         >
           Mapview
+        </Link>
+        <Link
+          href="/impact"
+          onClick={() => setIsOpen(false)}
+          className={`text-sm font-medium hover:text-[#ccff33] transition ${
+            pathname === "/impact" ? "text-[#ccff33]" : ""
+          }`}
+        >
+          Impact
         </Link>
 
         {/* Mobile Role Switcher & Reset inside drawer */}
@@ -206,7 +218,9 @@ export default function Navbar() {
             type="button"
             onClick={() => setMenuOpen((prev) => !prev)}
             className="flex items-center gap-2 rounded-full p-0.5 hover:ring-2 hover:ring-[#ccff33] transition cursor-pointer"
-            title={activeUser ? `${activeUser.name} (${activeUser.role})` : "Demo Profile"}
+            title={
+              activeUser ? `${activeUser.name} (${activeUser.role})` : "Demo Profile"
+            }
           >
             <img
               src={activeUser?.avatar_url || "/assets/upload_area.png"}
