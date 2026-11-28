@@ -69,8 +69,12 @@ export default function CreateFood({
     e.preventDefault();
     if (loading) return;
 
-    if (!form.food_name || !form.quantity || !form.expiry_time) {
+    if (!form.food_name.trim() || !form.quantity.trim() || !form.expiry_time) {
       toast.error("Please fill in Food Name, Quantity, and Expiry Time");
+      return;
+    }
+    if (new Date(form.expiry_time).getTime() <= Date.now()) {
+      toast.error("Expiry time must be in the future");
       return;
     }
     if (!image) {

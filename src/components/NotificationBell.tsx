@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Bell, Mail, X, Check } from "lucide-react";
 import { useDemo } from "@/context/DemoContext";
 import type { NotificationItem } from "@/types";
@@ -9,9 +9,23 @@ export default function NotificationBell() {
   const { notifications, unreadCount, markAsRead, activeUser } = useDemo();
   const [open, setOpen] = useState(false);
   const [previewItem, setPreviewItem] = useState<NotificationItem | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(e.target as Node)
+      ) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   return (
-    <div className="relative">
+    <div className="relative" ref={containerRef}>
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}

@@ -39,6 +39,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (new Date(expiry_time).getTime() <= Date.now()) {
+      return NextResponse.json(
+        { success: false, message: "Expiry time must be in the future" },
+        { status: 400 }
+      );
+    }
+
     if (!file || file.size === 0) {
       return NextResponse.json(
         { success: false, message: "Food image is required" },

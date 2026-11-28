@@ -17,6 +17,7 @@ const LeafletMap = dynamic(() => import("@/components/LeafletMap"), {
 export default function MapViewPage() {
   const { users, activeUser } = useDemo();
   const [radius, setRadius] = useState(5);
+  const [radiusInput, setRadiusInput] = useState("5");
   const [foods, setFoods] = useState<FoodPost[]>([]);
   const [selectedFood, setSelectedFood] = useState<FoodPost | null>(null);
   const [noResults, setNoResults] = useState(false);
@@ -101,8 +102,24 @@ export default function MapViewPage() {
           type="number"
           min={1}
           max={100}
-          value={radius}
-          onChange={(e) => setRadius(Math.max(1, Number(e.target.value)))}
+          value={radiusInput}
+          onChange={(e) => {
+            const val = e.target.value;
+            setRadiusInput(val);
+            const parsed = Number(val);
+            if (val !== "" && !Number.isNaN(parsed)) {
+              setRadius(Math.min(100, Math.max(1, parsed)));
+            }
+          }}
+          onBlur={() => {
+            const parsed = Number(radiusInput);
+            const clamped =
+              radiusInput === "" || Number.isNaN(parsed)
+                ? 5
+                : Math.min(100, Math.max(1, parsed));
+            setRadius(clamped);
+            setRadiusInput(String(clamped));
+          }}
           className="border border-gray-300 px-2.5 py-1 rounded-lg w-20 text-sm"
         />
         <button
