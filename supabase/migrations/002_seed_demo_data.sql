@@ -101,7 +101,7 @@ VALUES
     88.3659,
     'available',
     NULL,
-    '/assets/workflow.jpg',
+    '/assets/dal-rice.jpg',
     NULL,
     NULL
   ),
