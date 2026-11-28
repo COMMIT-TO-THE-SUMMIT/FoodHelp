@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  claimFoodPostAtomic,
+  claimFoodIntentAtomic,
   createNotifications,
   getDemoUserById,
   listDemoUsers,
@@ -18,7 +18,9 @@ export async function PATCH(
 ) {
   try {
     const { id } = await context.params;
-    const body = await req.json().catch(() => ({}));
+    const body = (await req.json().catch(() => ({}))) as {
+      ngoId?: string;
+    };
     const requestedNgoId =
       body?.ngoId || req.nextUrl.searchParams.get("ngoId") || "";
 
@@ -35,8 +37,18 @@ export async function PATCH(
       );
     }
 
-    const updated = await claimFoodPostAtomic(id, ngo.id);
-    if (!updated) {
+    const result = await claimFoodIntentAtomic(id, ngo.id);
+    if (result.status === "duplicate") {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "You already have a pending pickup claim for this food post",
+        },
+        { status: 409 }
+      );
+    }
+
+    if (result.status === "unavailable") {
       return NextResponse.json(
         {
           success: false,
@@ -46,18 +58,19 @@ export async function PATCH(
       );
     }
 
-    const restaurant = await getDemoUserById(updated.restaurant_id);
+    const { post, claim } = result;
+    const restaurant = await getDemoUserById(post.restaurant_id);
     if (restaurant) {
       await createNotifications([
         {
           user_id: restaurant.id,
-          food_post_id: updated.id,
+          food_post_id: post.id,
           type: "food_claimed",
-          title: "Your food donation was claimed",
-          message: `"${updated.food_name}" was claimed by ${ngo.name}.`,
-          email_subject: "Your food donation was claimed",
+          title: "NGO claimed pickup",
+          message: `${ngo.name} claimed pickup for "${post.food_name}" (${post.remaining_quantity} of ${post.total_quantity} meals available).`,
+          email_subject: "NGO Pickup Scheduled",
           email_preview_html: foodClaimedOwnerTemplate({
-            food: updated,
+            food: post,
             ngo,
             restaurant,
           }),
@@ -65,13 +78,13 @@ export async function PATCH(
         },
         {
           user_id: ngo.id,
-          food_post_id: updated.id,
+          food_post_id: post.id,
           type: "food_claimed",
-          title: "Food claimed successfully",
-          message: `You claimed "${updated.food_name}" from ${restaurant.name}. Ready for collection.`,
-          email_subject: "Food Claimed Successfully",
+          title: "Pickup claimed",
+          message: `You claimed pickup for "${post.food_name}" from ${restaurant.name}. Mark collected on your dashboard after pickup.`,
+          email_subject: "Pickup Claimed",
           email_preview_html: foodClaimedNgoTemplate({
-            food: updated,
+            food: post,
             restaurant,
           }),
           is_read: false,
@@ -79,12 +92,12 @@ export async function PATCH(
       ]);
     }
 
-    return NextResponse.json({ success: true, post: updated });
+    return NextResponse.json({ success: true, post, claim });
   } catch (err) {
     return NextResponse.json(
       {
         success: false,
-        message: err instanceof Error ? err.message : "Failed to claim food",
+        message: err instanceof Error ? err.message : "Failed to claim pickup",
       },
       { status: 500 }
     );

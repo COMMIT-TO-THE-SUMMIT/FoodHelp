@@ -4,6 +4,11 @@ import {
   listDemoUsers,
   listNearbyFoodPosts,
 } from "@/lib/demo/dataService";
+import {
+  isDietaryType,
+  isStorageType,
+  normalizeAllergens,
+} from "@/lib/format";
 
 export const runtime = "nodejs";
 
@@ -14,6 +19,17 @@ export async function GET(req: NextRequest) {
     const ngoId = req.nextUrl.searchParams.get("ngoId");
     const latParam = req.nextUrl.searchParams.get("lat");
     const lngParam = req.nextUrl.searchParams.get("lng");
+
+    const dietaryParam = req.nextUrl.searchParams.get("dietary_type")?.trim();
+    const storageParam = req.nextUrl.searchParams.get("storage_type")?.trim();
+    const excludeParam =
+      req.nextUrl.searchParams.get("exclude_allergens")?.trim() || "";
+
+    const dietaryType =
+      dietaryParam && isDietaryType(dietaryParam) ? dietaryParam : null;
+    const storageType =
+      storageParam && isStorageType(storageParam) ? storageParam : null;
+    const excludeAllergens = normalizeAllergens(excludeParam);
 
     let lat = latParam ? parseFloat(latParam) : NaN;
     let lng = lngParam ? parseFloat(lngParam) : NaN;
@@ -34,7 +50,11 @@ export async function GET(req: NextRequest) {
       lng = ngo.longitude;
     }
 
-    const foods = await listNearbyFoodPosts(lat, lng, radiusKm);
+    const foods = await listNearbyFoodPosts(lat, lng, radiusKm, {
+      dietaryType,
+      storageType,
+      excludeAllergens,
+    });
     return NextResponse.json({ success: true, foods });
   } catch (err) {
     return NextResponse.json(

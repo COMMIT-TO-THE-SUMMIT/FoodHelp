@@ -4,11 +4,17 @@ import {
   getFoodPostById,
   updateFoodPostRecord,
 } from "@/lib/demo/dataService";
+import {
+  isDietaryType,
+  isStorageType,
+  normalizeAllergens,
+} from "@/lib/format";
 import { geocodeAddress } from "@/lib/geocoding/nominatim";
 import {
   deleteImageFromStorage,
   uploadImageToStorage,
 } from "@/lib/supabase/storage";
+import type { FoodPost } from "@/types";
 
 export const runtime = "nodejs";
 
@@ -39,15 +45,80 @@ export async function PUT(
 
     const formData = await req.formData();
     const food_name = formData.get("food_name")?.toString().trim();
-    const quantity = formData.get("quantity")?.toString().trim();
+    const rawQuantity =
+      formData.get("total_quantity")?.toString().trim() ??
+      formData.get("quantity")?.toString().trim();
+    const dietaryRaw = formData.get("dietary_type")?.toString().trim();
+    const storageRaw = formData.get("storage_type")?.toString().trim();
+    const hasAllergensField = formData.has("allergens");
     const description = formData.get("description")?.toString().trim();
     const expiry_time = formData.get("expiry_time")?.toString().trim();
     const address = formData.get("address")?.toString().trim();
     const file = formData.get("food_image") as File | null;
 
-    const updates: Record<string, unknown> = {};
+    const updates: Partial<FoodPost> = {};
     if (food_name) updates.food_name = food_name;
-    if (quantity) updates.quantity = quantity;
+
+    if (rawQuantity !== undefined && rawQuantity !== "") {
+      const nextTotal = Number.parseInt(rawQuantity, 10);
+      const alreadyClaimed = Math.max(
+        0,
+        existing.total_quantity - existing.remaining_quantity
+      );
+      if (!Number.isInteger(nextTotal) || nextTotal <= 0) {
+        return NextResponse.json(
+          {
+            success: false,
+            message: "Total quantity must be a positive whole number",
+          },
+          { status: 400 }
+        );
+      }
+      if (nextTotal < alreadyClaimed) {
+        return NextResponse.json(
+          {
+            success: false,
+            message: `Total quantity cannot be less than already claimed meals (${alreadyClaimed})`,
+          },
+          { status: 400 }
+        );
+      }
+      updates.total_quantity = nextTotal;
+      updates.remaining_quantity = nextTotal - alreadyClaimed;
+      if (updates.remaining_quantity === 0) {
+        updates.status = "claimed";
+      }
+    }
+
+    if (dietaryRaw) {
+      if (!isDietaryType(dietaryRaw)) {
+        return NextResponse.json(
+          { success: false, message: "Invalid dietary_type value" },
+          { status: 400 }
+        );
+      }
+      updates.dietary_type = dietaryRaw;
+    }
+
+    if (storageRaw) {
+      if (!isStorageType(storageRaw)) {
+        return NextResponse.json(
+          { success: false, message: "Invalid storage_type value" },
+          { status: 400 }
+        );
+      }
+      updates.storage_type = storageRaw;
+    }
+
+    if (hasAllergensField) {
+      const allValues = formData.getAll("allergens");
+      updates.allergens = normalizeAllergens(
+        allValues.length > 1
+          ? allValues.map(String)
+          : formData.get("allergens")?.toString() ?? ""
+      );
+    }
+
     if (description !== undefined) updates.description = description || null;
     if (expiry_time) {
       if (Number.isNaN(Date.parse(expiry_time))) {
