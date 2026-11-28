@@ -5,6 +5,8 @@ import React, { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { useDemo } from "@/context/DemoContext";
 import { validateClientImageFile } from "@/lib/format";
+import FoodTagSelectors from "./FoodTagSelectors";
+import type { AllergenType, DietaryType, StorageType } from "@/types";
 
 interface CreateFoodProps {
   open: boolean;
@@ -22,11 +24,14 @@ export default function CreateFood({
   const { activeUser } = useDemo();
   const [form, setForm] = useState({
     food_name: "",
-    quantity: "",
+    total_quantity: "",
     description: "",
     expiry_time: "",
     address: "",
   });
+  const [dietaryType, setDietaryType] = useState<DietaryType>("Pure Veg");
+  const [storageType, setStorageType] = useState<StorageType>("Hot");
+  const [allergens, setAllergens] = useState<AllergenType[]>([]);
   const [image, setImage] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -42,14 +47,23 @@ export default function CreateFood({
   const resetForm = () => {
     setForm({
       food_name: "",
-      quantity: "",
+      total_quantity: "",
       description: "",
       expiry_time: "",
       address: "",
     });
+    setDietaryType("Pure Veg");
+    setStorageType("Hot");
+    setAllergens([]);
     setImage(null);
     setPreview(null);
     setLoading(false);
+  };
+
+  const toggleAllergen = (item: AllergenType) => {
+    setAllergens((prev) =>
+      prev.includes(item) ? prev.filter((a) => a !== item) : [...prev, item]
+    );
   };
 
   const handleImage = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -69,8 +83,13 @@ export default function CreateFood({
     e.preventDefault();
     if (loading) return;
 
-    if (!form.food_name.trim() || !form.quantity.trim() || !form.expiry_time) {
-      toast.error("Please fill in Food Name, Quantity, and Expiry Time");
+    const totalQty = Number.parseInt(form.total_quantity, 10);
+    if (!form.food_name.trim() || !form.total_quantity.trim() || !form.expiry_time) {
+      toast.error("Please fill in Food Name, Total Quantity, and Expiry Time");
+      return;
+    }
+    if (!Number.isInteger(totalQty) || totalQty <= 0) {
+      toast.error("Total quantity must be a positive whole number");
       return;
     }
     if (new Date(form.expiry_time).getTime() <= Date.now()) {
@@ -84,7 +103,10 @@ export default function CreateFood({
 
     const fd = new FormData();
     fd.append("food_name", form.food_name);
-    fd.append("quantity", form.quantity);
+    fd.append("total_quantity", String(totalQty));
+    fd.append("dietary_type", dietaryType);
+    fd.append("storage_type", storageType);
+    fd.append("allergens", JSON.stringify(allergens));
     fd.append("description", form.description);
     fd.append("expiry_time", new Date(form.expiry_time).toISOString());
     if (form.address) fd.append("address", form.address);
@@ -134,7 +156,7 @@ export default function CreateFood({
           <img
             src={preview}
             alt="preview"
-            className="h-48 w-full object-cover rounded-lg"
+            className="h-44 w-full object-cover rounded-lg"
           />
         )}
         <input
@@ -153,10 +175,24 @@ export default function CreateFood({
         />
 
         <input
-          placeholder="Quantity * (e.g. 25 meals)"
-          value={form.quantity}
-          onChange={(e) => setForm({ ...form, quantity: e.target.value })}
+          type="number"
+          min={1}
+          step={1}
+          placeholder="Total Quantity (meals/portions) *"
+          value={form.total_quantity}
+          onChange={(e) =>
+            setForm({ ...form, total_quantity: e.target.value })
+          }
           className="w-full border px-3 py-2 rounded-lg text-sm"
+        />
+
+        <FoodTagSelectors
+          dietaryType={dietaryType}
+          storageType={storageType}
+          allergens={allergens}
+          onChangeDietary={setDietaryType}
+          onChangeStorage={setStorageType}
+          onToggleAllergen={toggleAllergen}
         />
 
         <input

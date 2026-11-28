@@ -47,9 +47,11 @@ function MapViewportController({
 
   useEffect(() => {
     if (selectedFood) {
-      map.flyTo([selectedFood.latitude, selectedFood.longitude], Math.max(14, getZoomFromRadius(radiusKm)), {
-        duration: 0.7,
-      });
+      map.flyTo(
+        [selectedFood.latitude, selectedFood.longitude],
+        Math.max(14, getZoomFromRadius(radiusKm)),
+        { duration: 0.7 }
+      );
     }
   }, [map, selectedFood, radiusKm]);
 
@@ -139,7 +141,8 @@ export default function LeafletMap({
           }}
         >
           <Tooltip direction="top" offset={[0, -8]}>
-            {food.food_name} ({food.quantity})
+            {food.food_name} ({food.remaining_quantity}/{food.total_quantity}{" "}
+            meals left · {food.dietary_type})
           </Tooltip>
         </Marker>
       ))}

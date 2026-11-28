@@ -4,7 +4,13 @@ import { X } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { validateClientImageFile } from "@/lib/format";
-import type { FoodPost } from "@/types";
+import FoodTagSelectors from "./FoodTagSelectors";
+import type {
+  AllergenType,
+  DietaryType,
+  FoodPost,
+  StorageType,
+} from "@/types";
 
 interface EditFoodProps {
   open: boolean;
@@ -28,11 +34,14 @@ export default function EditFood({
 }: EditFoodProps) {
   const [form, setForm] = useState({
     food_name: "",
-    quantity: "",
+    total_quantity: "",
     description: "",
     expiry_time: "",
     address: "",
   });
+  const [dietaryType, setDietaryType] = useState<DietaryType>("Pure Veg");
+  const [storageType, setStorageType] = useState<StorageType>("Hot");
+  const [allergens, setAllergens] = useState<AllergenType[]>([]);
   const [image, setImage] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -41,11 +50,14 @@ export default function EditFood({
     if (!food) return;
     setForm({
       food_name: food.food_name || "",
-      quantity: food.quantity || "",
+      total_quantity: String(food.total_quantity ?? 1),
       description: food.description || "",
       expiry_time: food.expiry_time ? utcToInputValue(food.expiry_time) : "",
       address: food.address || "",
     });
+    setDietaryType(food.dietary_type || "Pure Veg");
+    setStorageType(food.storage_type || "Hot");
+    setAllergens(Array.isArray(food.allergens) ? food.allergens : []);
     setPreview(food.image_url || null);
     setImage(null);
   }, [food]);
@@ -59,6 +71,17 @@ export default function EditFood({
   }, [preview]);
 
   if (!open || !food) return null;
+
+  const alreadyClaimed = Math.max(
+    0,
+    food.total_quantity - food.remaining_quantity
+  );
+
+  const toggleAllergen = (item: AllergenType) => {
+    setAllergens((prev) =>
+      prev.includes(item) ? prev.filter((a) => a !== item) : [...prev, item]
+    );
+  };
 
   const handleImage = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -79,7 +102,7 @@ export default function EditFood({
     e.preventDefault();
     if (loading) return;
 
-    if (!form.food_name.trim() || !form.quantity.trim() || !form.expiry_time) {
+    if (!form.food_name.trim() || !form.total_quantity.trim() || !form.expiry_time) {
       toast.error("Food Name, Quantity, and Expiry Time cannot be empty");
       return;
     }
@@ -87,12 +110,24 @@ export default function EditFood({
       toast.error("Expiry time must be in the future");
       return;
     }
+    const totalQty = Number.parseInt(form.total_quantity, 10);
+    if (!Number.isInteger(totalQty) || totalQty < Math.max(1, alreadyClaimed)) {
+      toast.error(
+        alreadyClaimed > 0
+          ? `Total quantity must be at least ${alreadyClaimed} (already claimed)`
+          : "Total quantity must be a positive whole number"
+      );
+      return;
+    }
 
     try {
       setLoading(true);
       const fd = new FormData();
       fd.append("food_name", form.food_name);
-      fd.append("quantity", form.quantity);
+      fd.append("total_quantity", String(totalQty));
+      fd.append("dietary_type", dietaryType);
+      fd.append("storage_type", storageType);
+      fd.append("allergens", JSON.stringify(allergens));
       fd.append("description", form.description);
       if (form.expiry_time) {
         fd.append("expiry_time", new Date(form.expiry_time).toISOString());
@@ -133,7 +168,7 @@ export default function EditFood({
           <img
             src={preview}
             alt="preview"
-            className="h-48 w-full object-cover rounded-lg"
+            className="h-44 w-full object-cover rounded-lg"
           />
         )}
         <input
@@ -151,11 +186,31 @@ export default function EditFood({
           className="w-full border px-3 py-2 rounded-lg text-sm"
         />
 
-        <input
-          placeholder="Quantity"
-          value={form.quantity}
-          onChange={(e) => setForm({ ...form, quantity: e.target.value })}
-          className="w-full border px-3 py-2 rounded-lg text-sm"
+        <div>
+          <label className="text-xs text-gray-500 block mb-1">
+            Total Quantity (meals)
+            {alreadyClaimed > 0 ? ` — ${alreadyClaimed} already claimed` : ""}
+          </label>
+          <input
+            type="number"
+            min={Math.max(1, alreadyClaimed)}
+            step={1}
+            placeholder="Total Quantity"
+            value={form.total_quantity}
+            onChange={(e) =>
+              setForm({ ...form, total_quantity: e.target.value })
+            }
+            className="w-full border px-3 py-2 rounded-lg text-sm"
+          />
+        </div>
+
+        <FoodTagSelectors
+          dietaryType={dietaryType}
+          storageType={storageType}
+          allergens={allergens}
+          onChangeDietary={setDietaryType}
+          onChangeStorage={setStorageType}
+          onToggleAllergen={toggleAllergen}
         />
 
         <input

@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Plus } from "lucide-react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Plus, RefreshCw } from "lucide-react";
 import toast from "react-hot-toast";
 import { useDemo } from "@/context/DemoContext";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -15,8 +15,10 @@ export default function RestaurantDashboardPage() {
   const { users, activeUser, switchUser, refreshNotifications } = useDemo();
   const [foods, setFoods] = useState<FoodPost[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [editFood, setEditFood] = useState<FoodPost | null>(null);
+  const hasLoadedRef = useRef(false);
 
   const restaurantUsers = useMemo(
     () => users.filter((u) => u.role === "restaurant"),
@@ -31,21 +33,29 @@ export default function RestaurantDashboardPage() {
   const fetchFoods = useCallback(async () => {
     if (!selectedRestaurant?.id) return;
     try {
-      setLoading(true);
+      if (!hasLoadedRef.current) setLoading(true);
       const res = await fetch(
         `/api/food/restaurant/${selectedRestaurant.id}`,
         { cache: "no-store" }
       );
       const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || "Failed to load restaurant foods");
+      }
       setFoods(data.data || []);
-    } catch {
-      setFoods([]);
+      setError(null);
+      hasLoadedRef.current = true;
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "Failed to load restaurant foods";
+      setError(msg);
     } finally {
       setLoading(false);
     }
   }, [selectedRestaurant?.id]);
 
   useEffect(() => {
+    hasLoadedRef.current = false;
     fetchFoods();
   }, [fetchFoods]);
 
@@ -56,7 +66,7 @@ export default function RestaurantDashboardPage() {
     return () => window.removeEventListener("foodhelp_demo_reset", onReset);
   }, [fetchFoods]);
 
-  // Supabase Realtime updates for this restaurant's posts
+  // Supabase Realtime updates for this restaurant's posts & claims
   useEffect(() => {
     const supabase = getSupabaseBrowserClient();
     if (!supabase || !selectedRestaurant?.id) return;
@@ -75,11 +85,23 @@ export default function RestaurantDashboardPage() {
           if (payload.eventType === "UPDATE") {
             const updated = payload.new as FoodPost;
             if (updated.status === "claimed") {
-              toast.success(`"${updated.food_name}" was claimed by an NGO!`);
+              toast.success(`"${updated.food_name}" is now fully claimed!`);
             } else if (updated.status === "collected") {
               toast.success(`"${updated.food_name}" has been collected!`);
             }
           }
+          fetchFoods();
+          refreshNotifications();
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "food_claims",
+        },
+        () => {
           fetchFoods();
           refreshNotifications();
         }
@@ -105,7 +127,7 @@ export default function RestaurantDashboardPage() {
     }
   };
 
-  if (loading && foods.length === 0) return <Spinner />;
+  if (loading && foods.length === 0 && !error) return <Spinner />;
 
   return (
     <div className="min-h-screen bg-gray-50 pt-24 px-6 pb-12 md:px-16">
@@ -148,7 +170,20 @@ export default function RestaurantDashboardPage() {
           </div>
         </div>
 
-        {foods.length === 0 ? (
+        {error && (
+          <div className="mb-6 flex items-center justify-between gap-4 bg-red-50 border border-red-200 text-red-800 rounded-xl p-4 text-sm">
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={fetchFoods}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-semibold cursor-pointer"
+            >
+              <RefreshCw className="w-3.5 h-3.5" /> Retry
+            </button>
+          </div>
+        )}
+
+        {foods.length === 0 && !error ? (
           <div className="h-[55vh] flex flex-col items-center justify-center text-center gap-3">
             <p className="text-2xl md:text-3xl text-gray-700 font-semibold">
               No food posts created yet.
