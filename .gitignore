@@ -1,0 +1,69 @@
+# ==============================================================================
+# FoodHelp .gitignore (Next.js + TypeScript + Node.js + Supabase)
+# ==============================================================================
+
+# --- Dependencies ---
+node_modules/
+.pnpm-store/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.yarn/
+
+# --- Environment & Secrets ---
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env*.local
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+*service-account*.json
+*credentials*.json
+.secrets*
+
+# --- Build & Generated Files ---
+.next/
+out/
+build/
+dist/
+coverage/
+.turbo/
+.eslintcache
+*.tsbuildinfo
+next-env.d.ts
+
+# --- Vercel ---
+.vercel
+
+# --- Operating System ---
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
+._*
+
+# --- Editors & IDEs ---
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+
+# --- Testing & Temporary Artifacts ---
+test-results/
+playwright-report/
+playwright/.cache/
+cypress/videos/
+cypress/screenshots/
+*.log
+*.sqlite
+*.db
+tmp/
+temp/
