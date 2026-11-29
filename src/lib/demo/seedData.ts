@@ -149,7 +149,7 @@ export function createInitialFoodPosts(): FoodPost[] {
       longitude: 88.412,
       status: "available",
       claimed_by: null,
-      image_url: "/assets/waste.jpg",
+      image_url: "/assets/chicken-tikka-wraps.jpg",
       created_at: new Date(now - 20 * MIN_MS).toISOString(),
       updated_at: new Date(now - 20 * MIN_MS).toISOString(),
     },

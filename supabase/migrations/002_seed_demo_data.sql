@@ -137,7 +137,7 @@ VALUES
     88.4120,
     'available',
     NULL,
-    '/assets/waste.jpg',
+    '/assets/chicken-tikka-wraps.jpg',
     NULL,
     NULL,
     NOW() - INTERVAL '20 minutes'
